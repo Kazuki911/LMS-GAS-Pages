@@ -1,4 +1,4 @@
-const cacheName = 'lms-offline-reader-v4';
+const cacheName = 'lms-offline-reader-v5';
 const scope = new URL(self.registration.scope);
 const shell = ['index.html', 'style.css', 'app.js', 'store.js', 'lan.js', '../config.js'].map(path => new URL(path, scope).href);
 
