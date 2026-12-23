@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src blob:; frame-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>オフライン教材 | LMS</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./lan.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>オフライン教材</h1>
+    <button id="lock" type="button" hidden>ロック</button>
+  </header>
+  <p role="status" id="status"></p>
+  <section id="import-panel" hidden>
+    <h2>教材を保存 <span id="import-count"></span></h2>
+    <form id="import-form">
+      <label>保存期間
+        <select name="days"><option value="1">1日</option><option value="3">3日</option><option value="7" selected>7日</option></select>
+      </label>
+      <button type="submit" disabled>この端末に保存</button>
+    </form>
+  </section>
+  <section id="unlock-panel" hidden>
+    <form id="unlock-form">
+      <label>端末用パスフレーズ
+        <input type="password" name="passphrase" minlength="12" required autocomplete="off">
+      </label>
+      <button type="submit">開く</button>
+    </form>
+    <p id="setup" hidden>教材庫を作るには、LMSのパスワードとは別に、12文字以上のパスフレーズを設定してください。</p>
+  </section>
+  <section id="library" hidden>
+    <h2>保存済み</h2>
+    <ul id="items"></ul>
+  </section>
+  <article id="reader" hidden></article>
+  <section id="notebook" hidden>
+    <h2 id="notebook-title">観察ノート</h2>
+    <button id="general-notes" type="button">共通ノートを開く</button>
+    <label for="notes">作業中の記録</label>
+    <textarea id="notes" maxlength="12000" rows="5" disabled></textarea>
+    <p id="notes-status" role="status"></p>
+    <button id="prepare-lan-notes" type="button">校内LANで送る準備</button>
+    <button id="export-notes" type="button">テキストを書き出す</button>
+  </section>
+  <section>
+    <details>
+      <summary>校内LANで端末をつなぐ</summary>
+      <p>同じ校内LANにつなぎ、相手を確認して接続ファイルを交換してください。</p>
+      <div class="lan-actions">
+        <button id="lan-offer" type="button">招待を作成</button>
+        <button id="lan-export" type="button" disabled>接続ファイルを書き出す</button>
+        <button id="lan-close" type="button">接続を終了</button>
+      </div>
+      <label for="lan-code">相手に渡す接続情報</label>
+      <textarea id="lan-code" rows="2" readonly></textarea>
+      <label>受け取った接続ファイル <input id="lan-file" type="file" accept=".json"></label>
+      <label for="lan-import">受け取った接続情報</label>
+      <textarea id="lan-import" rows="2" maxlength="32768"></textarea>
+      <button id="lan-accept" type="button">接続情報を適用</button>
+      <p id="lan-status" role="status"></p>
+      <form id="lan-send">
+        <label for="lan-text">相手に送る記録</label>
+        <textarea id="lan-text" maxlength="12000" rows="2"></textarea>
+        <button value="note" disabled>記録を送信</button>
+        <button value="help" disabled>支援を求める</button>
+        <button value="ack" disabled>対応済みを送信</button>
+      </form>
+      <label>相手に送るPDF・画像 <input id="lan-outgoing-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"></label>
+      <button id="lan-file-send" type="button" disabled>ファイルを送信</button>
+      <ul id="lan-inbox" aria-label="受信した記録" aria-live="polite"></ul>
+    </details>
+  </section>
+  <footer>
+    <button type="button" id="erase" hidden>すべて削除</button>
+  </footer>
+</main>
+</body>
+</html>
