@@ -75,10 +75,10 @@ function recordContext(item, kind) {
 
 export async function saveMaterial(db, unlocked, material) {
   const { key, vault } = unlocked;
-  const { id, expires, classroom, title, body, file } = material;
+  const { id, expires, classroom, title, body, file, lessonDay } = material;
   const record = { id, expires, size: file?.size || 0 };
   record.text = await seal(key, encoder.encode(JSON.stringify({
-    classroom, title, body, file: file ? { name: file.name, mime: file.mime } : null
+    classroom, title, body, lessonDay, file: file ? { name: file.name, mime: file.mime } : null
   })), recordContext(record, 'text'));
   const attachment = file ? await seal(key, Uint8Array.from(atob(file.base64), char => char.charCodeAt(0)),
     recordContext(record, 'file')) : null;

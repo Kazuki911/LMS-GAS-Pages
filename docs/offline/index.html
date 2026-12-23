@@ -17,11 +17,13 @@
     <button id="lock" type="button" hidden>ロック</button>
   </header>
   <p role="status" id="status"></p>
+  <p role="status" id="connection-status" hidden>端末に保存済みの教材を表示中</p>
   <section id="import-panel" hidden>
     <h2>教材を保存 <span id="import-count"></span></h2>
+    <p>予定が先にある教材は授業日が終わるまで保持します（最長14日）。</p>
     <form id="import-form">
       <label>保存期間
-        <select name="days"><option value="1">1日</option><option value="3">3日</option><option value="7" selected>7日</option></select>
+        <select name="days"><option value="1">1日</option><option value="3">3日</option><option value="7">7日</option><option value="schedule" selected>7日・授業日程に合わせる</option></select>
       </label>
       <button type="submit" disabled>この端末に保存</button>
     </form>
@@ -69,6 +71,7 @@
         <label for="lan-text">相手に送る記録</label>
         <textarea id="lan-text" maxlength="12000" rows="2"></textarea>
         <button value="note" disabled>記録を送信</button>
+        <button value="progress" disabled>授業の到達点を送信</button>
         <button value="help" disabled>支援を求める</button>
         <button value="ack" disabled>対応済みを送信</button>
       </form>

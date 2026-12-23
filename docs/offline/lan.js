@@ -80,9 +80,9 @@ function openChannel(channel) {
       incomingFile = undefined;
       return;
     }
-    if (!['note', 'help', 'ack'].includes(value?.kind) || typeof value.text !== 'string' || value.text.length > maxText) return;
+    if (!['note', 'help', 'ack', 'progress'].includes(value?.kind) || typeof value.text !== 'string' || value.text.length > maxText) return;
     const message = document.createElement('li');
-    message.textContent = value.kind === 'help' ? '支援リクエスト' : value.kind === 'ack' ? '対応済み' : value.text;
+    message.textContent = value.kind === 'help' ? '支援リクエスト' : value.kind === 'ack' ? '対応済み' : value.kind === 'progress' ? '授業の到達点　' + value.text : value.text;
     appendLanMessage(message);
   };
 }
@@ -240,9 +240,10 @@ ui('lan-send').addEventListener('submit', event => {
   event.preventDefault();
   if (data?.readyState !== 'open' || data.bufferedAmount > 65536) return;
   const kind = event.submitter?.value;
-  if (!['note', 'help', 'ack'].includes(kind)) return;
-  const text = kind === 'note' ? ui('lan-text').value.trim() : '';
-  if (kind === 'note' && !text) return;
+  if (!['note', 'help', 'ack', 'progress'].includes(kind)) return;
+  const usesText = kind === 'note' || kind === 'progress';
+  const text = usesText ? ui('lan-text').value.trim() : '';
+  if (usesText && !text) return;
   try {
     const message = JSON.stringify({ kind, text });
     if (new TextEncoder().encode(message).byteLength > maxMessage) {
@@ -250,7 +251,7 @@ ui('lan-send').addEventListener('submit', event => {
       return;
     }
     data.send(message);
-    if (kind === 'note') ui('lan-text').value = '';
+    if (usesText) ui('lan-text').value = '';
     state('相手に送信しました。');
   } catch { state('送信できませんでした。接続を確認してください。'); }
 });

@@ -24,6 +24,19 @@ let objectUrl;
 let displayed;
 let viewVersion = 0;
 let notebook;
+let automaticRefresh;
+let requestedMaterial = new URLSearchParams(location.hash.slice(1)).get('material');
+
+function connectionStatus() {
+  ui('connection-status').hidden = navigator.onLine;
+}
+
+window.addEventListener('offline', connectionStatus);
+window.addEventListener('online', () => {
+  connectionStatus();
+  if (automaticRefresh && unlocked) importMaterials(automaticRefresh.days, '');
+});
+connectionStatus();
 
 function updateControls() {
   const canImport = Boolean(db && bridge && Date.now() < bridge.expires);
@@ -106,7 +119,8 @@ async function renderLibrary() {
       const row = document.createElement('li');
       const open = button(material.title, () => showMaterial(active, item, material));
       const subtitle = document.createElement('small');
-      subtitle.textContent = material.classroom + ' ／ ' + date.format(item.expires) + 'まで';
+      subtitle.textContent = material.classroom + ' ／ ' +
+        (material.lessonDay ? material.lessonDay.replaceAll('-', '/') + 'の授業 ／ ' : '') + date.format(item.expires) + 'まで';
       open.append(subtitle);
       const remove = button('削除', async () => {
         try {
@@ -118,11 +132,20 @@ async function renderLibrary() {
       });
       remove.setAttribute('aria-label', material.title + 'を削除');
       row.append(open, remove);
-      return { row, item };
+      return { row, item, material };
     } catch { return null; }
   }));
   if (active !== unlocked) return;
-  const visible = rows.filter(row => row && row.item.expires > Date.now());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
+  const upcoming = row => row.material.lessonDay >= today ? row.material.lessonDay : '';
+  const visible = rows.filter(row => row && row.item.expires > Date.now()).sort((a, b) =>
+    (upcoming(a) || '9999').localeCompare(upcoming(b) || '9999') || b.item.expires - a.item.expires);
+  if (requestedMaterial) {
+    const match = visible.find(entry => entry.item.id === requestedMaterial);
+    requestedMaterial = null;
+    if (match) showMaterial(active, match.item, match.material);
+    else status('この教材はこの端末に保存されていません。');
+  }
   ui('items').replaceChildren(...visible.map(({ row }) => row));
   if (!visible.length) {
     const empty = document.createElement('li');
@@ -189,7 +212,7 @@ function validMaterial(value, days) {
     typeof value.id === 'string' && value.id.length <= 100 && typeof value.title === 'string' &&
     typeof value.classroom === 'string' && typeof value.body === 'string' &&
     Number.isSafeInteger(value.saved) && Number.isSafeInteger(value.expires) &&
-    value.expires > Date.now() && value.expires - value.saved <= days * day &&
+    value.expires > Date.now() && value.expires - value.saved <= (days === 'schedule' ? 14 : days) * day &&
     (!file || (allowed.includes(file.mime) && typeof file.name === 'string' && Number.isSafeInteger(file.size) &&
       file.size > 0 && file.size <= 4 * 1024 * 1024 && typeof file.base64 === 'string' &&
       file.base64.length === Math.ceil(file.size / 3) * 4));
@@ -208,7 +231,7 @@ window.addEventListener('message', async event => {
       if (work) status('LMSとの接続が切れました。教材を開き直してください。');
       work = undefined;
       updateControls();
-    }, Math.min(bridge.expires - Date.now(), 300000));
+    }, Math.max(0, bridge.expires - Date.now()));
     updateControls();
     return;
   }
@@ -246,6 +269,7 @@ window.addEventListener('message', async event => {
       send('request', { days: request.days, index: request.index });
       return;
     }
+    automaticRefresh = { days: request.days };
     status('保存しました。このページをブックマークするとオフラインでも開けます。');
   } catch (error) {
     status(error.name === 'QuotaExceededError' ? '端末の空き容量が不足しています。' : error.message || '教材を保存できませんでした。');
@@ -263,8 +287,8 @@ ui('unlock-form').addEventListener('submit', async event => {
     unlocked = await unlockVault(vault, passphraseInput.value);
     await loadNotebook();
     keepUnlocked();
-    await renderLibrary();
     status('');
+    await renderLibrary();
   } catch { status('パスフレーズを確認してください。'); }
   finally {
     passphraseInput.value = '';
@@ -276,13 +300,18 @@ ui('import-form').addEventListener('submit', event => {
   event.preventDefault();
   if (work || !shellReady || !bridge || bridge.expires <= Date.now()) return;
   if (!unlocked && !passphraseInput.reportValidity()) return;
-  const days = Number(new FormData(event.currentTarget).get('days'));
-  work = { days, index: 0, passphrase: passphraseInput.value };
+  const selected = new FormData(event.currentTarget).get('days');
+  importMaterials(selected === 'schedule' ? selected : Number(selected), passphraseInput.value);
+});
+
+function importMaterials(days, passphrase) {
+  if (work || !shellReady || !bridge || bridge.expires <= Date.now() || !navigator.onLine) return;
+  work = { days, index: 0, passphrase };
   passphraseInput.value = '';
   updateControls();
   status('教材を保存しています…');
   send('request', { days, index: 0 });
-});
+}
 
 async function loadNotebook(id = 'observation', title = '観察ノート') {
   const access = unlocked;
